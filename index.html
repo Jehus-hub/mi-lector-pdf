@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi biblioteca</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; background: #dfe3e6; color: #1d2529; font: 14px system-ui, sans-serif; }
+  [hidden] { display: none !important; }
+  header, nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #c5ccd1; }
+  #barra { justify-content: center; gap: 8px 24px; }
+  h1 { font: 600 20px Georgia, serif; margin-right: auto; }
+  .grupo { display: flex; align-items: center; gap: 6px; }
+  button, input { font: inherit; height: 34px; padding: 0 12px; border: 1px solid #c5ccd1; border-radius: 6px; background: #fff; color: inherit; }
+  button { min-width: 34px; cursor: pointer; }
+  button:hover:enabled { background: #eef1f3; }
+  :focus-visible { outline: 2px solid #176b87; outline-offset: 2px; }
+  button:disabled { opacity: .4; cursor: default; }
+  button[aria-pressed="true"], button.principal { background: #176b87; border-color: #176b87; color: #fff; }
+  button[aria-pressed="true"]:hover, button.principal:hover { background: #12566d !important; }
+  .dato { min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+  .pantalla { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #estado { padding: 8px 16px; }
+  #estado:empty { display: none; }
+  #estante { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 24px 16px; align-content: start; padding: 20px; }
+  #estante > p { grid-column: 1 / -1; text-align: center; }
+  article { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  article .portada { height: auto; aspect-ratio: 3 / 4; padding: 0; overflow: hidden; border-radius: 3px; box-shadow: 0 6px 0 -2px #8d9aa2, 0 8px 14px #0003; }
+  .portada img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  h2 { font-size: 14px; margin-top: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  progress { width: 100%; height: 6px; accent-color: #176b87; }
+  small { color: #56656d; }
+  article .grupo button { height: 28px; font-size: 12px; }
+  main { flex: 1; min-height: 0; overflow: auto; position: relative; overflow-anchor: none; }
+  #paginas { display: flex; flex-direction: column; align-items: center; margin: 0; gap: 0; width: max-content; min-width: 100%; }
+  .hoja { flex: none; margin: 0; background: #fff; border-bottom: 1px solid rgba(128, 128, 128, 0.25); }
+  .hoja canvas { display: block; width: 100%; height: 100%; }
+  #aviso { padding: 40px 20px; text-align: center; }
+  #pagina { width: 76px; text-align: center; }
+  #paginas.invertir .hoja { filter: invert(1) hue-rotate(180deg); }
+  #paginas.gris .hoja { filter: grayscale(1); }
+  #paginas.invertir.gris .hoja { filter: invert(1) grayscale(1); }
+  dialog { margin: auto; padding: 20px; border: 0; border-radius: 8px; width: min(360px, 92vw); box-shadow: 0 10px 40px #0005; }
+  dialog form { display: grid; gap: 12px; }
+  dialog .grupo { justify-content: flex-end; }
+  dialog p { overflow-wrap: anywhere; }
+  /* Barra superpuesta: aparece sin mover las páginas */
+  #lector { position: relative; overflow: hidden; }
+  #barra { position: absolute; top: 0; left: 0; right: 0; z-index: 2; transform: translateY(-100%); transition: transform .25s ease; }
+  #barra.visible, #barra:has(:focus-visible) { transform: none; box-shadow: 0 4px 14px #0004; }
+  @media (prefers-reduced-motion: reduce) { #barra { transition: none; } }
+  /* Modo oscuro de toda la ventana */
+  body.oscuro { background: #121212; color: #e4e4e4; color-scheme: dark; }
+  .oscuro :is(header, nav, button, input, dialog) { background: #1e1e1e; color: #e4e4e4; border-color: #3a3a3a; }
+  .oscuro button:hover:enabled { background: #2c2c2c; }
+  .oscuro :is(button[aria-pressed="true"], button.principal) { background: #176b87; border-color: #176b87; color: #fff; }
+  .oscuro small { color: #a5a5a5; }
+  .hoja { position: relative; }
+  .hoja .enlace { position: absolute; min-width: 0; height: auto; padding: 0; border: 0; border-radius: 2px; background: transparent; }
+  .hoja .enlace:hover:enabled { background: #176b8733; }
+  #indice { position: absolute; z-index: 3; inset: 0 auto 0 0; width: min(300px, 85vw); overflow: auto; padding: 12px; background: #fff; box-shadow: 4px 0 16px #0004; transform: translateX(-105%); visibility: hidden; transition: transform .25s, visibility .25s; }
+  #indice.abierto { transform: none; visibility: visible; }
+  #indice ul { list-style: none; padding: 0; }
+  #indice ul ul { padding-left: 14px; }
+  #indice li button { min-width: 0; height: auto; padding: 3px 4px; border: 0; font-size: 12px; line-height: 1.3; text-align: left; }
+  #indice .fila { display: flex; align-items: flex-start; }
+  #indice .fila .flecha, #indice .hueco { flex: none; width: 18px; }
+  #indice .fila .flecha { padding: 3px 0; text-align: center; }
+  .flecha span { display: inline-block; transition: transform .2s; }
+  .flecha[aria-expanded="true"] span { transform: rotate(90deg); }
+  #indice .titulo { flex: 1; overflow-wrap: anywhere; }
+  .oscuro #indice { background: #1e1e1e; }
+</style>
+</head>
+<body>
+
+<section id="biblioteca" class="pantalla">
+  <header>
+    <h1>Mi biblioteca</h1>
+    <button id="subir" class="principal">Añadir PDF</button>
+    <input type="file" id="archivo" accept="application/pdf,.pdf" multiple hidden>
+  </header>
+  <nav id="filtros" aria-label="Filtros"></nav>
+  <p id="estado" role="status"></p>
+  <div id="estante"></div>
+</section>
+
+<section id="lector" class="pantalla" hidden>
+  <header id="barra">
+    <button id="volver">Volver a la Biblioteca</button>
+    <button id="verIndice" aria-expanded="false">Índice</button>
+    <button id="regresar" title="Alt + Flecha izquierda" disabled>↩ Volver</button>
+    <div class="grupo">
+      <button id="anterior" aria-label="Página anterior">‹</button>
+      <input type="number" id="pagina" min="1" step="1" aria-label="Número de página">
+      <span id="total"></span>
+      <button id="fijar">Fijar pág. 1 aquí</button>
+      <button id="siguiente" aria-label="Página siguiente">›</button>
+    </div>
+    <div class="grupo">
+      <button id="menos" aria-label="Alejar">−</button>
+      <span id="zoom" class="dato"></span>
+      <button id="mas" aria-label="Acercar">+</button>
+    </div>
+    <div class="grupo">
+      <button id="invertir" aria-pressed="false">Invertir colores</button>
+      <button id="gris" aria-pressed="false">Blanco y negro</button>
+    </div>
+  </header>
+  <aside id="indice" aria-label="Índice">
+    <button id="cerrarIndice">Cerrar</button>
+    <div id="capitulos"></div>
+  </aside>
+  <main id="visor">
+    <p id="aviso"></p>
+    <div id="paginas" hidden></div>
+  </main>
+</section>
+
+<dialog id="dialogo">
+  <form method="dialog">
+    <p id="pregunta"></p>
+    <input id="campo" aria-labelledby="pregunta">
+    <div class="grupo">
+      <button value="no">Cancelar</button>
+      <button value="si" id="aceptar" class="principal"></button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module">
+const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/';
+const $ = id => document.getElementById(id);
+const visor = $('visor'), paginas = $('paginas'), campoPagina = $('pagina');
+let pdfjs, db, libros = [], filtro = 'todos';
+let libro = null, pdf = null, num = 1, escala = 1, carga = 0;
+let historial = [], animacion = 0;
+let hojas = [], observador = null, salto = null, espera = null, cuadro = 0;
+
+/* ---------- Base de datos ---------- */
+// "libros" guarda datos ligeros; "archivos" guarda los PDF, que no se reescriben al pasar página
+const abrirDB = () => new Promise((ok, mal) => {
+  const r = indexedDB.open('biblioteca', 1);
+  r.onupgradeneeded = () => {
+    r.result.createObjectStore('libros', { keyPath: 'id' });
+    r.result.createObjectStore('archivos');
+  };
+  r.onsuccess = () => ok(r.result);
+  r.onerror = () => mal(r.error);
+});
+
+function transaccion(almacenes, modo, accion) {
+  return new Promise((ok, mal) => {
+    const t = db.transaction(almacenes, modo);
+    const r = accion(t);
+    t.oncomplete = () => ok(r?.result);
+    t.onabort = () => mal(t.error);
+  });
+}
+
+const guardar = l => transaccion('libros', 'readwrite', t => t.objectStore('libros').put(l))
+  .catch(() => $('estado').textContent = 'No se pudo guardar el cambio.');
+
+/* ---------- Biblioteca ---------- */
+function crear(etiqueta, props = {}, ...hijos) {
+  const el = Object.assign(document.createElement(etiqueta), props);
+  el.append(...hijos);
+  return el;
+}
+
+const terminado = l => l.abierto && l.pagina >= l.total;
+const leyendo = l => l.abierto && l.pagina < l.total;
+
+function pintar() {
+  const etiquetas = [...new Set(libros.flatMap(l => l.etiquetas))].sort((a, b) => a.localeCompare(b));
+  const opciones = [['todos', 'Todos'], ['leyendo', 'Leyendo'], ['terminados', 'Terminados'],
+    ...etiquetas.map(e => ['tag:' + e, e])];
+  if (!opciones.some(([v]) => v === filtro)) filtro = 'todos';
+
+  $('filtros').replaceChildren(...opciones.map(([valor, texto]) => {
+    const b = crear('button', { textContent: texto, onclick: () => { filtro = valor; pintar(); } });
+    b.setAttribute('aria-pressed', valor === filtro);
+    return b;
+  }));
+
+  const visibles = libros.filter(l =>
+    filtro === 'todos' ? true :
+    filtro === 'leyendo' ? leyendo(l) :
+    filtro === 'terminados' ? terminado(l) :
+    l.etiquetas.includes(filtro.slice(4))
+  ).sort((a, b) => b.fecha - a.fecha);
+
+  $('estante').replaceChildren(...visibles.map(tarjeta));
+  if (!visibles.length) $('estante').append(crear('p', {
+    textContent: libros.length ? 'No hay libros en este filtro.' : 'Tu estantería está vacía. Pulsa “Añadir PDF”.'
+  }));
+}
+
+function tarjeta(l) {
+  const porcentaje = l.abierto ? Math.floor(l.pagina / l.total * 100) : 0;
+  const portada = crear('button', { className: 'portada', title: l.titulo, onclick: () => leer(l) },
+    crear('img', { src: l.portada, alt: 'Abrir ' + l.titulo }));
+  return crear('article', {},
+    portada,
+    crear('h2', { textContent: l.titulo, title: l.titulo }),
+    crear('progress', { value: porcentaje, max: 100 }),
+    crear('small', { textContent: l.abierto
+      ? `Página ${l.pagina} de ${l.total} - ${porcentaje}%`
+      : `Sin empezar (${l.total} págs.)` }),
+    crear('small', { textContent: l.etiquetas.join(', ') }),
+    crear('div', { className: 'grupo' },
+      crear('button', { textContent: 'Etiquetas', onclick: () => etiquetar(l) }),
+      crear('button', { textContent: 'Eliminar', onclick: () => eliminar(l) })));
+}
+
+// Diálogo propio para pedir texto o confirmar
+function preguntar(texto, boton, valor) {
+  const d = $('dialogo');
+  $('pregunta').textContent = texto;
+  $('aceptar').textContent = boton;
+  $('campo').hidden = valor === undefined;
+  $('campo').value = valor ?? '';
+  d.returnValue = 'no';
+  d.showModal();
+  // Enter en el campo equivale a aceptar
+  $('campo').onkeydown = e => {
+    if (e.key === 'Enter') { e.preventDefault(); d.close('si'); }
+  };
+  return new Promise(ok => d.addEventListener('close',
+    () => ok(d.returnValue === 'si' ? $('campo').value : null), { once: true }));
+}
+
+async function etiquetar(l) {
+  const texto = await preguntar('Etiquetas separadas por comas (ej. Inglés, Novelas)', 'Guardar', l.etiquetas.join(', '));
+  if (texto === null) return;
+  l.etiquetas = [...new Set(texto.split(',').map(e => e.trim()).filter(Boolean))];
+  await guardar(l);
+  pintar();
+}
+
+async function eliminar(l) {
+  if (await preguntar(`¿Eliminar “${l.titulo}” y su progreso?`, 'Eliminar') === null) return;
+  await transaccion(['libros', 'archivos'], 'readwrite', t => {
+    t.objectStore('libros').delete(l.id);
+    t.objectStore('archivos').delete(l.id);
+  });
+  libros = libros.filter(x => x !== l);
+  pintar();
+}
+
+async function crearPortada(doc) {
+  const pagina = await doc.getPage(1);
+  const escalaMini = 300 / pagina.getViewport({ scale: 1 }).width;
+  const vista = pagina.getViewport({ scale: escalaMini });
+  const c = crear('canvas', { width: vista.width, height: vista.height });
+  await pagina.render({ canvasContext: c.getContext('2d'), viewport: vista }).promise;
+  return c.toDataURL('image/jpeg', .8);
+}
+
+async function importar(archivos) {
+  const fallos = [];
+  $('subir').disabled = true;
+  for (const f of archivos) {
+    $('estado').textContent = `Añadiendo ${f.name}…`;
+    if (libros.some(l => l.nombre === f.name && l.peso === f.size)) {
+      fallos.push(`${f.name} (ya estaba)`);
+      continue;
+    }
+    let doc;
+    try {
+      doc = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise;
+      const nuevo = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        nombre: f.name, peso: f.size, titulo: f.name.replace(/\.pdf$/i, ''),
+        portada: await crearPortada(doc), total: doc.numPages,
+        pagina: 1, abierto: false, etiquetas: [], fecha: Date.now()
+      };
+      await transaccion(['libros', 'archivos'], 'readwrite', t => {
+        t.objectStore('libros').add(nuevo);
+        t.objectStore('archivos').add(f, nuevo.id);
+      });
+      libros.push(nuevo);
+      filtro = 'todos';
+      pintar();
+    } catch (e) {
+      const motivo = e?.name === 'QuotaExceededError' ? 'sin espacio'
+        : e?.name === 'PasswordException' ? 'tiene contraseña' : 'no se pudo añadir';
+      fallos.push(`${f.name} (${motivo})`);
+    } finally {
+      doc?.destroy();
+    }
+  }
+  $('estado').textContent = fallos.length ? 'No añadidos: ' + fallos.join(', ') : '';
+  $('subir').disabled = false;
+}
+
+/* ---------- Lector ---------- */
+function mensaje(texto) {
+  $('aviso').textContent = texto;
+  $('aviso').hidden = false;
+  paginas.hidden = true;
+}
+
+function controles() {
+  const desfase = libro?.desfase ?? 0;
+  if (document.activeElement !== campoPagina) campoPagina.value = pdf && num > desfase ? num - desfase : '';
+  campoPagina.placeholder = pdf && num <= desfase ? 'Prel.' : '';
+  $('regresar').disabled = !historial.length;
+  $('fijar').disabled = !pdf;
+  $('fijar').textContent = desfase && num === desfase + 1 ? 'Restablecer numeración' : 'Fijar pág. 1 aquí';
+  campoPagina.disabled = !pdf;
+  campoPagina.min = 1 - desfase;
+  campoPagina.max = (pdf?.numPages ?? 1) - desfase;
+  $('total').textContent = pdf ? `/ ${pdf.numPages - desfase}` : '';
+  $('zoom').textContent = `${Math.round(escala * 100)} %`;
+  $('anterior').disabled = !pdf || num <= 1;
+  $('siguiente').disabled = !pdf || num >= pdf.numPages;
+  $('menos').disabled = !pdf || escala <= .5;
+  $('mas').disabled = !pdf || escala >= 4;
+}
+
+function medir(h) {
+  h.style.width = `${Math.floor(h.ancho * escala)}px`;
+  h.style.height = `${Math.floor(h.alto * escala)}px`;
+}
+
+function liberar(h) {
+  h.turno++;
+  h.tarea?.cancel();
+  h.tarea = null;
+  const c = h.querySelector('canvas');
+  if (c) c.width = c.height = 0;
+  h.replaceChildren();
+}
+
+async function dibujarHoja(h) {
+  liberar(h);
+  const actual = h.turno, doc = pdf;
+  try {
+    const pagina = await doc.getPage(h.numero);
+    if (actual !== h.turno) return;
+    // Corrige el tamaño estimado sin que salte lo que estás leyendo
+    const base = pagina.getViewport({ scale: 1 });
+    const antes = h.offsetHeight, encima = h.offsetTop + antes <= visor.scrollTop;
+    h.ancho = base.width;
+    h.alto = base.height;
+    medir(h);
+    const cambio = h.offsetHeight - antes;
+    if (encima && cambio) {
+      visor.scrollTop += cambio;
+      if (salto !== null) salto = visor.scrollTop;
+    }
+    const vista = pagina.getViewport({ scale: escala });
+    // Limita el tamaño del lienzo para no agotar la memoria con mucho zoom
+    const dpr = Math.min(window.devicePixelRatio || 1, Math.sqrt(16e6 / (vista.width * vista.height)));
+    const c = crear('canvas', { width: Math.floor(vista.width * dpr), height: Math.floor(vista.height * dpr) });
+    h.tarea = pagina.render({ canvasContext: c.getContext('2d'), viewport: vista, transform: [dpr, 0, 0, dpr, 0, 0] });
+    await h.tarea.promise;
+    if (actual !== h.turno) return;
+    h.replaceChildren(c);
+    const anotaciones = await pagina.getAnnotations();
+    if (actual === h.turno) ponerEnlaces(h, base, anotaciones);
+  } catch (e) {
+    if (e.name !== 'RenderingCancelledException' && actual === h.turno)
+      h.textContent = 'No se pudo mostrar esta página.';
+  }
+}
+
+// Capa de enlaces internos, en porcentajes para que siga al zoom
+function ponerEnlaces(h, vista, anotaciones) {
+  for (const a of anotaciones) {
+    if (a.subtype !== 'Link' || !a.dest) continue;
+    const [x1, y1, x2, y2] = vista.convertToViewportRectangle(a.rect);
+    const b = crear('button', { className: 'enlace', onclick: () => irADestino(a.dest) });
+    b.setAttribute('aria-label', 'Ir al enlace');
+    Object.assign(b.style, {
+      left: `${Math.min(x1, x2) / vista.width * 100}%`, top: `${Math.min(y1, y2) / vista.height * 100}%`,
+      width: `${Math.abs(x2 - x1) / vista.width * 100}%`, height: `${Math.abs(y2 - y1) / vista.height * 100}%`
+    });
+    h.append(b);
+  }
+}
+
+/* ---------- Saltos, historial e índice ---------- */
+const detener = () => { cancelAnimationFrame(animacion); animacion = 0; };
+
+// El destino se recalcula en cada cuadro por si cambia el alto de alguna página
+function animar(n, parte, margen = 0) {
+  detener();
+  const h = hojas[n - 1], inicio = visor.scrollTop, t0 = performance.now();
+  const duracion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 450;
+  salto = null;
+  marcar(n);
+  const paso = ahora => {
+    const t = Math.min(1, Math.max(0, (ahora - t0) / duracion));
+    const meta = h.offsetTop + parte * h.offsetHeight - margen;
+    visor.scrollTop = inicio + (meta - inicio) * (1 - (1 - t) ** 3);
+    salto = visor.scrollTop;
+    animacion = t < 1 ? requestAnimationFrame(paso) : 0;
+  };
+  animacion = requestAnimationFrame(paso);
+}
+
+function saltar(n, parte = 0, margen = 0) {
+  if (!pdf) return;
+  const h = hojas[num - 1];
+  historial.push({ pagina: num, parte: (visor.scrollTop - h.offsetTop) / h.offsetHeight });
+  animar(Math.min(pdf.numPages, Math.max(1, n)), parte, margen);
+}
+
+function regresar() {
+  const punto = historial.pop();
+  if (punto) animar(punto.pagina, punto.parte);
+}
+
+async function irADestino(dest) {
+  const doc = pdf;
+  try {
+    const d = typeof dest === 'string' ? await doc.getDestination(dest) : dest;
+    const i = typeof d[0] === 'object' ? await doc.getPageIndex(d[0]) : d[0];
+    const vista = (await doc.getPage(i + 1)).getViewport({ scale: 1 });
+    if (doc !== pdf) return;
+    const tipo = d[1]?.name;
+    const y = tipo === 'XYZ' ? d[3] : tipo === 'FitH' || tipo === 'FitBH' ? d[2] : tipo === 'FitR' ? d[5] : null;
+    const parte = typeof y === 'number' ? Math.min(1, Math.max(0, vista.convertToViewportPoint(0, y)[1] / vista.height)) : 0;
+    Object.assign(hojas[i], { ancho: vista.width, alto: vista.height });
+    medir(hojas[i]);
+    saltar(i + 1, parte, parte ? 16 : 0);
+  } catch {
+    console.warn('Destino no válido', dest);
+  }
+}
+
+function lista(items) {
+  return crear('ul', {}, ...items.map(item => {
+    const titulo = crear('button', { className: 'titulo', textContent: item.title, disabled: !item.dest, onclick: () => irADestino(item.dest) });
+    const fila = crear('div', { className: 'fila' });
+    const li = crear('li', {}, fila);
+    if (!item.items.length) {
+      fila.append(crear('span', { className: 'hueco' }), titulo);
+      return li;
+    }
+    const sub = lista(item.items);
+    sub.hidden = true;
+    const flecha = crear('button', { className: 'flecha' }, crear('span', { textContent: '▸' }));
+    flecha.setAttribute('aria-expanded', false);
+    flecha.setAttribute('aria-label', 'Subsecciones de ' + item.title);
+    flecha.onclick = e => {
+      e.stopPropagation();
+      sub.hidden = !sub.hidden;
+      flecha.setAttribute('aria-expanded', !sub.hidden);
+    };
+    fila.append(flecha, titulo);
+    li.append(sub);
+    return li;
+  }));
+}
+
+async function cargarIndice(doc) {
+  const items = await doc.getOutline().catch(() => null);
+  if (doc !== pdf) return;
+  $('capitulos').replaceChildren(items?.length ? lista(items) : crear('p', { textContent: 'Este PDF no incluye índice.' }));
+}
+
+function abrirIndice(abierto) {
+  $('indice').classList.toggle('abierto', abierto);
+  $('verIndice').setAttribute('aria-expanded', abierto);
+}
+
+// Solo se dibujan las páginas cercanas; las lejanas se liberan
+function observar() {
+  observador?.disconnect();
+  observador = new IntersectionObserver(entradas => {
+    for (const e of entradas) e.isIntersecting ? dibujarHoja(e.target) : liberar(e.target);
+  }, { root: visor, rootMargin: '800px 0px' });
+  hojas.forEach(h => observador.observe(h));
+}
+
+function cerrarPDF() {
+  carga++;
+  detener();
+  historial = [];
+  abrirIndice(false);
+  $('capitulos').replaceChildren();
+  observador?.disconnect();
+  hojas.forEach(liberar);
+  hojas = [];
+  paginas.replaceChildren();
+  clearTimeout(espera);
+  if (libro) guardar(libro);
+  pdf?.destroy();
+  pdf = libro = salto = null;
+}
+
+async function leer(l) {
+  if (!pdfjs) return;
+  cerrarPDF();
+  const actual = carga;
+  $('biblioteca').hidden = true;
+  $('lector').hidden = false;
+  escala = 1;
+  controles();
+  mensaje('Abriendo…');
+  try {
+    const archivo = await transaccion('archivos', 'readonly', t => t.objectStore('archivos').get(l.id));
+    const doc = await pdfjs.getDocument({ data: await archivo.arrayBuffer() }).promise;
+    if (actual !== carga) return doc.destroy();
+    const base = (await doc.getPage(1)).getViewport({ scale: 1 });
+    if (actual !== carga) return doc.destroy();
+    pdf = doc;
+    libro = l;
+    document.title = l.titulo;
+    hojas = Array.from({ length: doc.numPages }, (_, i) => {
+      const h = Object.assign(crear('div', { className: 'hoja' }),
+        { numero: i + 1, ancho: base.width, alto: base.height, turno: 0 });
+      medir(h);
+      return h;
+    });
+    paginas.replaceChildren(...hojas);
+    $('aviso').hidden = true;
+    paginas.hidden = false;
+    irA(l.pagina);
+    observar();
+    cargarIndice(doc);
+  } catch {
+    if (actual === carga) mensaje('No se pudo abrir este libro.');
+  }
+}
+
+function marcar(n) {
+  num = n;
+  Object.assign(libro, { pagina: n, abierto: true, fecha: Date.now() });
+  clearTimeout(espera);
+  const l = libro;
+  espera = setTimeout(() => guardar(l), 300);
+  controles();
+}
+
+function irA(n) {
+  if (!pdf) return;
+  detener();
+  n = Math.min(pdf.numPages, Math.max(1, Math.trunc(n)));
+  visor.scrollTop = hojas[n - 1].offsetTop;
+  salto = visor.scrollTop;
+  marcar(n);
+}
+
+function alDesplazar() {
+  if (!pdf || animacion) return;
+  // Un salto directo conserva el número pedido
+  if (salto !== null && Math.abs(visor.scrollTop - salto) < 2) return;
+  salto = null;
+  let n = pdf.numPages;
+  if (visor.scrollTop + visor.clientHeight < visor.scrollHeight - 2) {
+    const linea = visor.scrollTop + visor.clientHeight * .3;
+    let a = 0, b = hojas.length - 1;
+    while (a < b) {
+      const m = Math.ceil((a + b) / 2);
+      if (hojas[m].offsetTop <= linea) a = m;
+      else b = m - 1;
+    }
+    n = a + 1;
+  }
+  if (n !== num) marcar(n);
+}
+
+function zoom(paso) {
+  if (!pdf) return;
+  detener();
+  const h = hojas[num - 1];
+  const parte = (visor.scrollTop - h.offsetTop) / h.offsetHeight;
+  escala = Math.min(4, Math.max(.5, escala + paso));
+  hojas.forEach(x => { liberar(x); medir(x); });
+  visor.scrollTop = h.offsetTop + parte * h.offsetHeight;
+  salto = visor.scrollTop;
+  observar();
+  controles();
+}
+
+/* ---------- Eventos e inicio ---------- */
+$('subir').onclick = () => $('archivo').click();
+$('archivo').onchange = e => {
+  importar([...e.target.files]);
+  e.target.value = '';
+};
+$('volver').onclick = () => {
+  cerrarPDF();
+  $('barra').classList.remove('visible');
+  $('volver').blur();
+  document.title = 'Mi biblioteca';
+  $('lector').hidden = true;
+  $('biblioteca').hidden = false;
+  pintar();
+};
+$('anterior').onclick = () => irA(num - 1);
+$('siguiente').onclick = () => irA(num + 1);
+$('menos').onclick = () => zoom(-.25);
+$('mas').onclick = () => zoom(.25);
+
+for (const id of ['invertir', 'gris']) {
+  $(id).onclick = () => {
+    const activo = paginas.classList.toggle(id);
+    $(id).setAttribute('aria-pressed', activo);
+    if (id === 'invertir') document.body.classList.toggle('oscuro', activo);
+  };
+}
+
+visor.addEventListener('scroll', () => {
+  cancelAnimationFrame(cuadro);
+  cuadro = requestAnimationFrame(alDesplazar);
+});
+campoPagina.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const n = parseInt(campoPagina.value, 10);
+  campoPagina.blur();
+  if (Number.isInteger(n)) saltar(n + (libro?.desfase ?? 0));
+  controles();
+});
+campoPagina.addEventListener('blur', controles);
+window.addEventListener('pagehide', () => { if (libro) guardar(libro); });
+
+// La barra aparece en los 40 px superiores y se oculta al bajar
+function moverBarra(e) {
+  const barra = $('barra');
+  if (e.clientY <= 40) barra.classList.add('visible');
+  else if (e.clientY > barra.offsetHeight) barra.classList.remove('visible');
+}
+document.addEventListener('pointermove', moverBarra);
+document.addEventListener('pointerdown', moverBarra);
+
+$('regresar').onclick = regresar;
+$('verIndice').onclick = () => abrirIndice(!$('indice').classList.contains('abierto'));
+$('cerrarIndice').onclick = () => abrirIndice(false);
+$('fijar').onclick = () => {
+  if (!libro) return;
+  libro.desfase = libro.desfase && num === libro.desfase + 1 ? 0 : num - 1;
+  guardar(libro);
+  controles();
+};
+// Si desplazas a mano, se cancela la animación
+for (const tipo of ['wheel', 'touchstart', 'pointerdown']) visor.addEventListener(tipo, detener, { passive: true });
+
+document.addEventListener('keydown', e => {
+  if (!$('lector').hidden && e.altKey && e.key === 'ArrowLeft') {
+    e.preventDefault();
+    return regresar();
+  }
+  if (e.key === 'Escape') abrirIndice(false);
+  if ($('lector').hidden || e.target === campoPagina || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'ArrowLeft') irA(num - 1);
+  if (e.key === 'ArrowRight') irA(num + 1);
+  if (e.key === '+') zoom(.25);
+  if (e.key === '-') zoom(-.25);
+});
+
+$('subir').disabled = true;
+try {
+  db = await abrirDB();
+  libros = await transaccion('libros', 'readonly', t => t.objectStore('libros').getAll());
+  pintar();
+  pdfjs = await import(CDN + 'pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = CDN + 'pdf.worker.min.mjs';
+  $('subir').disabled = false;
+  navigator.storage?.persist?.();
+} catch {
+  $('estado').textContent = db
+    ? 'No se pudo cargar PDF.js. Revisa tu conexión y recarga la página.'
+    : 'Este navegador no permite guardar datos. Prueba fuera del modo privado.';
+}
+</script>
+</body>
+</html>
