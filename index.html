@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
- <link rel="icon" type="image/png" href="icono.png">
-<link rel="apple-touch-icon" href="icono.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mi biblioteca</title>
@@ -12,9 +10,8 @@
   body { display: flex; flex-direction: column; background: #dfe3e6; color: #1d2529; font: 14px system-ui, sans-serif; }
   [hidden] { display: none !important; }
   header, nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #c5ccd1; }
-  #barra { justify-content: center; gap: 8px 24px; }
   h1 { font: 600 20px Georgia, serif; margin-right: auto; }
-  .grupo { display: flex; align-items: center; gap: 6px; }
+  .grupo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   button, input { font: inherit; height: 34px; padding: 0 12px; border: 1px solid #c5ccd1; border-radius: 6px; background: #fff; color: inherit; }
   button { min-width: 34px; cursor: pointer; }
   button:hover:enabled { background: #eef1f3; }
@@ -22,7 +19,7 @@
   button:disabled { opacity: .4; cursor: default; }
   button[aria-pressed="true"], button.principal { background: #176b87; border-color: #176b87; color: #fff; }
   button[aria-pressed="true"]:hover, button.principal:hover { background: #12566d !important; }
-  .dato { min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+  .dato { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
   .pantalla { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   #estado { padding: 8px 16px; }
   #estado:empty { display: none; }
@@ -37,10 +34,180 @@
   article .grupo button { height: 28px; font-size: 12px; }
   main { flex: 1; min-height: 0; overflow: auto; position: relative; overflow-anchor: none; }
   #paginas { display: flex; flex-direction: column; align-items: center; margin: 0; gap: 0; width: max-content; min-width: 100%; }
-  .hoja { flex: none; margin: 0; background: #fff; border-bottom: 1px solid rgba(128, 128, 128, 0.25); }
+  .hoja { flex: none; margin: 0; background: #fff; border-bottom: 1px solid rgba(128, 128, 128, 0.25); position: relative; overflow: hidden; }
   .hoja canvas { display: block; width: 100%; height: 100%; }
+
+  /* Barra superior minimalista */
+  #barra {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    z-index: 4;
+    transform: translateY(-100%);
+    transition: transform .25s ease;
+  }
+  #barra.visible, #barra:has(:focus-visible), #barra.menu-abierto {
+    transform: none;
+    box-shadow: 0 4px 14px #0004;
+  }
+  .barra-izq {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .barra-centro {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex: 1;
+    min-width: 0;
+  }
+  .btn-icono {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  /* Menú desplegable de 3 rayas */
+  .menu-contenedor { position: relative; }
+  #menuOpciones {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 260px;
+    background: #fff;
+    border: 1px solid #c5ccd1;
+    border-radius: 10px;
+    padding: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 10;
+  }
+  #menuOpciones button {
+    width: 100%;
+    text-align: left;
+    justify-content: flex-start;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  #menuOpciones hr {
+    border: 0;
+    border-top: 1px solid #dde2e6;
+    margin: 4px 0;
+  }
+  .oscuro #menuOpciones {
+    background: #1e1e1e;
+    border-color: #3a3a3a;
+  }
+  .oscuro #menuOpciones hr {
+    border-top-color: #3a3a3a;
+  }
+
+  /* Capa de texto seleccionable */
+  .textLayer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    line-height: 1;
+    text-size-adjust: none;
+    forced-color-adjust: none;
+    transform-origin: 0 0;
+    z-index: 1;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .textLayer :is(span, br) {
+    color: transparent;
+    position: absolute;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0% 0%;
+  }
+  .textLayer ::selection {
+    background: rgba(23, 107, 135, 0.35);
+    color: transparent;
+  }
+
+  /* Capa de dibujo / lápiz */
+  .dibujo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
+    touch-action: none;
+  }
+  #paginas.modo-lapiz .dibujo {
+    pointer-events: auto;
+    cursor: crosshair;
+  }
+  #paginas.modo-lapiz .textLayer,
+  #paginas.modo-lapiz .enlace {
+    pointer-events: none;
+  }
+
+  /* Controles del lápiz dentro del menú */
+  #controlesLapiz {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 6px;
+    background: rgba(23, 107, 135, 0.06);
+  }
+  .fila-lapiz {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  #colorLapiz {
+    width: 30px;
+    height: 28px;
+    padding: 2px;
+    cursor: pointer;
+  }
+  .muestra {
+    width: 22px;
+    height: 22px;
+    min-width: 22px !important;
+    padding: 0 !important;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #9aa5ad;
+  }
+  .muestra.activa {
+    box-shadow: 0 0 0 2px #176b87;
+    transform: scale(1.1);
+  }
+  #grosorLapiz {
+    flex: 1;
+    min-width: 90px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    accent-color: #176b87;
+  }
+
   #aviso { padding: 40px 20px; text-align: center; }
-  #pagina { width: 76px; text-align: center; }
+  #pagina { width: 68px; text-align: center; padding: 0 6px; }
   #paginas.invertir .hoja { filter: invert(1) hue-rotate(180deg); }
   #paginas.gris .hoja { filter: grayscale(1); }
   #paginas.invertir.gris .hoja { filter: invert(1) grayscale(1); }
@@ -48,21 +215,20 @@
   dialog form { display: grid; gap: 12px; }
   dialog .grupo { justify-content: flex-end; }
   dialog p { overflow-wrap: anywhere; }
-  /* Barra superpuesta: aparece sin mover las páginas */
+
   #lector { position: relative; overflow: hidden; }
-  #barra { position: absolute; top: 0; left: 0; right: 0; z-index: 2; transform: translateY(-100%); transition: transform .25s ease; }
-  #barra.visible, #barra:has(:focus-visible) { transform: none; box-shadow: 0 4px 14px #0004; }
   @media (prefers-reduced-motion: reduce) { #barra { transition: none; } }
-  /* Modo oscuro de toda la ventana */
+
+  /* Modo oscuro */
   body.oscuro { background: #121212; color: #e4e4e4; color-scheme: dark; }
   .oscuro :is(header, nav, button, input, dialog) { background: #1e1e1e; color: #e4e4e4; border-color: #3a3a3a; }
   .oscuro button:hover:enabled { background: #2c2c2c; }
   .oscuro :is(button[aria-pressed="true"], button.principal) { background: #176b87; border-color: #176b87; color: #fff; }
   .oscuro small { color: #a5a5a5; }
-  .hoja { position: relative; }
-  .hoja .enlace { position: absolute; min-width: 0; height: auto; padding: 0; border: 0; border-radius: 2px; background: transparent; }
+  .hoja .enlace { position: absolute; z-index: 3; min-width: 0; height: auto; padding: 0; border: 0; border-radius: 2px; background: transparent; }
   .hoja .enlace:hover:enabled { background: #176b8733; }
-  #indice { position: absolute; z-index: 3; inset: 0 auto 0 0; width: min(300px, 85vw); overflow: auto; padding: 12px; background: #fff; box-shadow: 4px 0 16px #0004; transform: translateX(-105%); visibility: hidden; transition: transform .25s, visibility .25s; }
+
+  #indice { position: absolute; z-index: 5; inset: 0 auto 0 0; width: min(300px, 85vw); overflow: auto; padding: 12px; background: #fff; box-shadow: 4px 0 16px #0004; transform: translateX(-105%); visibility: hidden; transition: transform .25s, visibility .25s; }
   #indice.abierto { transform: none; visibility: visible; }
   #indice ul { list-style: none; padding: 0; }
   #indice ul ul { padding-left: 14px; }
@@ -74,6 +240,39 @@
   .flecha[aria-expanded="true"] span { transform: rotate(90deg); }
   #indice .titulo { flex: 1; overflow-wrap: anywhere; }
   .oscuro #indice { background: #1e1e1e; }
+
+  /* Aviso flotante de copiado */
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1d2529;
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    z-index: 10;
+    box-shadow: 0 4px 12px #0004;
+    pointer-events: none;
+  }
+
+  /* Comparador de PDFs */
+  #comparador { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; padding: 0; border-radius: 0; background: #dfe3e6; color: #1d2529; }
+  #comparador[open] { display: flex; flex-direction: column; }
+  .cmp-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 8px; background: #fff; border-bottom: 1px solid #c5ccd1; }
+  .cmp-barra h2 { margin: 0 auto 0 4px; font: 600 18px Georgia, serif; }
+  .cmp-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .cmp-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .cmp-panel + .cmp-panel { border-left: 2px solid #8d9aa2; }
+  .cmp-panel select { font: inherit; height: 34px; min-width: 0; flex: 1 1 140px; border: 1px solid #c5ccd1; border-radius: 6px; background: #fff; color: inherit; }
+  .cmp-panel input[type="number"] { width: 64px; padding: 0 6px; text-align: center; }
+  .cmp-nombre { flex-basis: 100%; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .cmp-vista { flex: 1; min-height: 0; overflow: auto; position: relative; overflow-anchor: none; }
+  .cmp-paginas { display: flex; flex-direction: column; align-items: center; width: max-content; min-width: 100%; }
+  .cmp-vista > p { padding: 40px 20px; text-align: center; }
+  .oscuro #comparador { background: #121212; color: #e4e4e4; }
+  .oscuro :is(.cmp-barra, .cmp-panel select) { background: #1e1e1e; border-color: #3a3a3a; }
 </style>
 </head>
 <body>
@@ -81,6 +280,7 @@
 <section id="biblioteca" class="pantalla">
   <header>
     <h1>Mi biblioteca</h1>
+    <button id="compararBiblio">Comparar PDFs</button>
     <button id="subir" class="principal">Añadir PDF</button>
     <input type="file" id="archivo" accept="application/pdf,.pdf" multiple hidden>
   </header>
@@ -91,26 +291,60 @@
 
 <section id="lector" class="pantalla" hidden>
   <header id="barra">
-    <button id="volver">Volver a la Biblioteca</button>
-    <button id="verIndice" aria-expanded="false">Índice</button>
-    <button id="regresar" title="Alt + Flecha izquierda" disabled>↩ Volver</button>
-    <div class="grupo">
-      <button id="anterior" aria-label="Página anterior">‹</button>
-      <input type="number" id="pagina" min="1" step="1" aria-label="Número de página">
-      <span id="total"></span>
-      <button id="fijar">Fijar pág. 1 aquí</button>
-      <button id="siguiente" aria-label="Página siguiente">›</button>
+    <div class="barra-izq">
+      <button id="volver" class="btn-icono" title="Volver a la biblioteca" aria-label="Volver a la biblioteca">←</button>
+      <button id="regresar" class="btn-icono" title="Volver al punto anterior (Alt + ←)" aria-label="Volver al punto anterior" disabled>↩</button>
     </div>
-    <div class="grupo">
-      <button id="menos" aria-label="Alejar">−</button>
-      <span id="zoom" class="dato"></span>
-      <button id="mas" aria-label="Acercar">+</button>
+
+    <div class="barra-centro">
+      <div class="grupo">
+        <button id="anterior" aria-label="Página anterior" title="Página anterior">‹</button>
+        <input type="number" id="pagina" min="1" step="1" aria-label="Número de página">
+        <span id="total"></span>
+        <button id="siguiente" aria-label="Página siguiente" title="Página siguiente">›</button>
+      </div>
+      <div class="grupo">
+        <button id="menos" aria-label="Alejar" title="Alejar (−)">−</button>
+        <span id="zoom" class="dato" title="Usa Ctrl + ruedita del mouse para hacer zoom"></span>
+        <button id="mas" aria-label="Acercar" title="Acercar (+)">+</button>
+      </div>
     </div>
-    <div class="grupo">
-      <button id="invertir" aria-pressed="false">Invertir colores</button>
-      <button id="gris" aria-pressed="false">Blanco y negro</button>
+
+    <div class="menu-contenedor">
+      <button id="btnMenu" class="btn-icono" aria-haspopup="true" aria-expanded="false" aria-controls="menuOpciones" title="Más opciones">☰</button>
+      <div id="menuOpciones" role="menu" hidden>
+        <button id="verIndice" role="menuitem" aria-expanded="false">Índice</button>
+        <button id="fijar" role="menuitem">Fijar pág. 1 aquí</button>
+        <button id="compararMenu" role="menuitem">Comparar PDFs</button>
+        <hr>
+        <button id="copiarPagina" role="menuitem" title="Copiar todo el texto de la página actual">Copiar pág.</button>
+        <button id="invertir" role="menuitem" aria-pressed="false">Invertir colores</button>
+        <button id="gris" role="menuitem" aria-pressed="false">Blanco y negro</button>
+        <hr>
+        <button id="btnLapiz" role="menuitem" aria-pressed="false" title="Activar/desactivar lápiz">Lápiz</button>
+        <div id="controlesLapiz" hidden>
+          <div class="fila-lapiz">
+            <button class="muestra activa" data-color="#e11d48" style="background:#e11d48" aria-label="Rojo" title="Rojo"></button>
+            <button class="muestra" data-color="#2563eb" style="background:#2563eb" aria-label="Azul" title="Azul"></button>
+            <button class="muestra" data-color="#16a34a" style="background:#16a34a" aria-label="Verde" title="Verde"></button>
+            <button class="muestra" data-color="#eab308" style="background:#eab308" aria-label="Amarillo" title="Amarillo"></button>
+            <button class="muestra" data-color="#111827" style="background:#111827" aria-label="Negro" title="Negro"></button>
+            <input type="color" id="colorLapiz" value="#e11d48" title="Elegir cualquier color">
+          </div>
+          <div class="fila-lapiz">
+            <input type="range" id="grosorLapiz" min="1" max="20" value="3" title="Grosor del trazo">
+            <span id="valGrosor" style="min-width:34px;font-variant-numeric:tabular-nums;text-align:right">3px</span>
+          </div>
+          <div class="fila-lapiz">
+            <button id="btnBorrador" aria-pressed="false" title="Modo borrador" style="flex:1;justify-content:center">Borrador</button>
+            <button id="btnDeshacer" title="Deshacer último trazo" style="flex:1;justify-content:center">Deshacer</button>
+            <button id="btnLimpiar" title="Borrar trazos de esta página" style="flex:1;justify-content:center">Limpiar</button>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
+
   <aside id="indice" aria-label="Índice">
     <button id="cerrarIndice">Cerrar</button>
     <div id="capitulos"></div>
@@ -120,6 +354,8 @@
     <div id="paginas" hidden></div>
   </main>
 </section>
+
+<div id="toast" role="status" hidden></div>
 
 <dialog id="dialogo">
   <form method="dialog">
@@ -132,6 +368,15 @@
   </form>
 </dialog>
 
+<dialog id="comparador" aria-labelledby="cmpTitulo">
+  <div class="cmp-barra">
+    <h2 id="cmpTitulo">Comparar PDFs</h2>
+    <button id="cmpSync" aria-pressed="false">Sincronizar scroll</button>
+    <button id="cmpSalir">Salir</button>
+  </div>
+  <div class="cmp-cuerpo"></div>
+</dialog>
+
 <script type="module">
 const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/';
 const $ = id => document.getElementById(id);
@@ -141,8 +386,41 @@ let libro = null, pdf = null, num = 1, escala = 1, carga = 0;
 let historial = [], animacion = 0;
 let hojas = [], observador = null, salto = null, espera = null, cuadro = 0;
 
+/* Estado del lápiz */
+let modoLapiz = false;
+let modoBorrador = false;
+let colorLapiz = '#e11d48';
+let grosorLapiz = 3;
+let timerToast = 0;
+
+function avisar(texto) {
+  const t = $('toast');
+  t.textContent = texto;
+  t.hidden = false;
+  clearTimeout(timerToast);
+  timerToast = setTimeout(() => { t.hidden = true; }, 2000);
+}
+
+/* ---------- Menú desplegable ---------- */
+function abrirMenu(abierto) {
+  $('menuOpciones').hidden = !abierto;
+  $('btnMenu').setAttribute('aria-expanded', abierto);
+  $('barra').classList.toggle('menu-abierto', abierto);
+  if (abierto) $('barra').classList.add('visible');
+}
+
+$('btnMenu').onclick = e => {
+  e.stopPropagation();
+  abrirMenu($('menuOpciones').hidden);
+};
+
+document.addEventListener('click', e => {
+  if (!$('menuOpciones').hidden && !e.target.closest('.menu-contenedor')) {
+    abrirMenu(false);
+  }
+});
+
 /* ---------- Base de datos ---------- */
-// "libros" guarda datos ligeros; "archivos" guarda los PDF, que no se reescriben al pasar página
 const abrirDB = () => new Promise((ok, mal) => {
   const r = indexedDB.open('biblioteca', 1);
   r.onupgradeneeded = () => {
@@ -217,7 +495,6 @@ function tarjeta(l) {
       crear('button', { textContent: 'Eliminar', onclick: () => eliminar(l) })));
 }
 
-// Diálogo propio para pedir texto o confirmar
 function preguntar(texto, boton, valor) {
   const d = $('dialogo');
   $('pregunta').textContent = texto;
@@ -226,7 +503,6 @@ function preguntar(texto, boton, valor) {
   $('campo').value = valor ?? '';
   d.returnValue = 'no';
   d.showModal();
-  // Enter en el campo equivale a aceptar
   $('campo').onkeydown = e => {
     if (e.key === 'Enter') { e.preventDefault(); d.close('si'); }
   };
@@ -277,7 +553,7 @@ async function importar(archivos) {
         id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
         nombre: f.name, peso: f.size, titulo: f.name.replace(/\.pdf$/i, ''),
         portada: await crearPortada(doc), total: doc.numPages,
-        pagina: 1, abierto: false, etiquetas: [], fecha: Date.now()
+        pagina: 1, abierto: false, etiquetas: [], fecha: Date.now(), trazos: {}
       };
       await transaccion(['libros', 'archivos'], 'readwrite', t => {
         t.objectStore('libros').add(nuevo);
@@ -296,6 +572,105 @@ async function importar(archivos) {
   }
   $('estado').textContent = fallos.length ? 'No añadidos: ' + fallos.join(', ') : '';
   $('subir').disabled = false;
+}
+
+/* ---------- Lápiz y trazos persistentes ---------- */
+function trazosDe(n) {
+  if (!libro) return [];
+  if (!libro.trazos) libro.trazos = {};
+  return libro.trazos[n] || [];
+}
+
+function guardarTrazos(n, lista) {
+  if (!libro) return;
+  if (!libro.trazos) libro.trazos = {};
+  if (lista.length) libro.trazos[n] = lista;
+  else delete libro.trazos[n];
+  guardar(libro);
+}
+
+function repintarTrazos(canvas, n) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  const lista = trazosDe(n);
+  for (const t of lista) {
+    if (!t.puntos.length) continue;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(1, t.grosor * escala);
+    if (t.borrar) {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.strokeStyle = 'rgba(0,0,0,1)';
+    } else {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = t.color;
+    }
+    ctx.beginPath();
+    ctx.moveTo(t.puntos[0][0] * w, t.puntos[0][1] * h);
+    for (let i = 1; i < t.puntos.length; i++) {
+      ctx.lineTo(t.puntos[i][0] * w, t.puntos[i][1] * h);
+    }
+    if (t.puntos.length === 1) {
+      ctx.lineTo(t.puntos[0][0] * w + 0.01, t.puntos[0][1] * h);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function crearCapaDibujo(h, anchoPx, altoPx) {
+  const c = crear('canvas', { className: 'dibujo', width: anchoPx, height: altoPx });
+  repintarTrazos(c, h.numero);
+
+  let dibujando = false;
+  let trazoActual = null;
+
+  const punto = e => {
+    const r = c.getBoundingClientRect();
+    return [
+      Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+      Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))
+    ];
+  };
+
+  c.addEventListener('pointerdown', e => {
+    if (!modoLapiz || e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    c.setPointerCapture(e.pointerId);
+    dibujando = true;
+    const lista = trazosDe(h.numero).slice();
+    trazoActual = {
+      color: colorLapiz,
+      grosor: grosorLapiz,
+      borrar: modoBorrador,
+      puntos: [punto(e)]
+    };
+    lista.push(trazoActual);
+    if (!libro.trazos) libro.trazos = {};
+    libro.trazos[h.numero] = lista;
+    repintarTrazos(c, h.numero);
+  });
+
+  c.addEventListener('pointermove', e => {
+    if (!dibujando || !trazoActual) return;
+    e.preventDefault();
+    trazoActual.puntos.push(punto(e));
+    repintarTrazos(c, h.numero);
+  });
+
+  const terminar = () => {
+    if (!dibujando) return;
+    dibujando = false;
+    trazoActual = null;
+    guardar(libro);
+  };
+
+  c.addEventListener('pointerup', terminar);
+  c.addEventListener('pointercancel', terminar);
+  return c;
 }
 
 /* ---------- Lector ---------- */
@@ -321,6 +696,8 @@ function controles() {
   $('siguiente').disabled = !pdf || num >= pdf.numPages;
   $('menos').disabled = !pdf || escala <= .5;
   $('mas').disabled = !pdf || escala >= 4;
+  $('copiarPagina').disabled = !pdf;
+  $('btnLapiz').disabled = !pdf;
 }
 
 function medir(h) {
@@ -343,7 +720,6 @@ async function dibujarHoja(h) {
   try {
     const pagina = await doc.getPage(h.numero);
     if (actual !== h.turno) return;
-    // Corrige el tamaño estimado sin que salte lo que estás leyendo
     const base = pagina.getViewport({ scale: 1 });
     const antes = h.offsetHeight, encima = h.offsetTop + antes <= visor.scrollTop;
     h.ancho = base.width;
@@ -355,13 +731,36 @@ async function dibujarHoja(h) {
       if (salto !== null) salto = visor.scrollTop;
     }
     const vista = pagina.getViewport({ scale: escala });
-    // Limita el tamaño del lienzo para no agotar la memoria con mucho zoom
     const dpr = Math.min(window.devicePixelRatio || 1, Math.sqrt(16e6 / (vista.width * vista.height)));
+    const w = Math.floor(vista.width), alt = Math.floor(vista.height);
     const c = crear('canvas', { width: Math.floor(vista.width * dpr), height: Math.floor(vista.height * dpr) });
     h.tarea = pagina.render({ canvasContext: c.getContext('2d'), viewport: vista, transform: [dpr, 0, 0, dpr, 0, 0] });
     await h.tarea.promise;
     if (actual !== h.turno) return;
+
     h.replaceChildren(c);
+
+    // Capa de texto seleccionable para copiar
+    const capaTexto = crear('div', { className: 'textLayer' });
+    capaTexto.style.setProperty('--scale-factor', vista.scale);
+    h.append(capaTexto);
+    const textContent = await pagina.getTextContent();
+    if (actual === h.turno && pdfjs.TextLayer) {
+      const textLayer = new pdfjs.TextLayer({
+        textContentSource: textContent,
+        container: capaTexto,
+        viewport: vista
+      });
+      await textLayer.render();
+    }
+
+    // Capa de dibujo (lápiz)
+    if (actual === h.turno) {
+      const capaDibujo = crearCapaDibujo(h, w, alt);
+      h.append(capaDibujo);
+    }
+
+    // Enlaces internos
     const anotaciones = await pagina.getAnnotations();
     if (actual === h.turno) ponerEnlaces(h, base, anotaciones);
   } catch (e) {
@@ -370,7 +769,6 @@ async function dibujarHoja(h) {
   }
 }
 
-// Capa de enlaces internos, en porcentajes para que siga al zoom
 function ponerEnlaces(h, vista, anotaciones) {
   for (const a of anotaciones) {
     if (a.subtype !== 'Link' || !a.dest) continue;
@@ -385,10 +783,23 @@ function ponerEnlaces(h, vista, anotaciones) {
   }
 }
 
+async function copiarTextoPaginaActual() {
+  if (!pdf) return;
+  try {
+    const pagina = await pdf.getPage(num);
+    const content = await pagina.getTextContent();
+    const texto = content.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/ +\n/g, '\n').trim();
+    if (!texto) return avisar('Esta página no tiene texto seleccionable (puede ser escaneada).');
+    await navigator.clipboard.writeText(texto);
+    avisar(`Texto de la página ${num} copiado.`);
+  } catch {
+    avisar('No se pudo copiar automáticamente. Selecciona el texto con el mouse y pulsa Ctrl+C.');
+  }
+}
+
 /* ---------- Saltos, historial e índice ---------- */
 const detener = () => { cancelAnimationFrame(animacion); animacion = 0; };
 
-// El destino se recalcula en cada cuadro por si cambia el alto de alguna página
 function animar(n, parte, margen = 0) {
   detener();
   const h = hojas[n - 1], inicio = visor.scrollTop, t0 = performance.now();
@@ -471,7 +882,6 @@ function abrirIndice(abierto) {
   $('verIndice').setAttribute('aria-expanded', abierto);
 }
 
-// Solo se dibujan las páginas cercanas; las lejanas se liberan
 function observar() {
   observador?.disconnect();
   observador = new IntersectionObserver(entradas => {
@@ -485,6 +895,7 @@ function cerrarPDF() {
   detener();
   historial = [];
   abrirIndice(false);
+  abrirMenu(false);
   $('capitulos').replaceChildren();
   observador?.disconnect();
   hojas.forEach(liberar);
@@ -494,6 +905,12 @@ function cerrarPDF() {
   if (libro) guardar(libro);
   pdf?.destroy();
   pdf = libro = salto = null;
+  modoLapiz = false;
+  modoBorrador = false;
+  paginas.classList.remove('modo-lapiz');
+  $('btnLapiz').setAttribute('aria-pressed', 'false');
+  $('btnBorrador').setAttribute('aria-pressed', 'false');
+  $('controlesLapiz').hidden = true;
 }
 
 async function leer(l) {
@@ -551,7 +968,6 @@ function irA(n) {
 
 function alDesplazar() {
   if (!pdf || animacion) return;
-  // Un salto directo conserva el número pedido
   if (salto !== null && Math.abs(visor.scrollTop - salto) < 2) return;
   salto = null;
   let n = pdf.numPages;
@@ -573,13 +989,23 @@ function zoom(paso) {
   detener();
   const h = hojas[num - 1];
   const parte = (visor.scrollTop - h.offsetTop) / h.offsetHeight;
-  escala = Math.min(4, Math.max(.5, escala + paso));
+  const nueva = Math.min(4, Math.max(.5, Math.round((escala + paso) * 100) / 100));
+  if (nueva === escala) return;
+  escala = nueva;
   hojas.forEach(x => { liberar(x); medir(x); });
   visor.scrollTop = h.offsetTop + parte * h.offsetHeight;
   salto = visor.scrollTop;
   observar();
   controles();
 }
+
+/* ---------- Zoom con Ctrl + ruedita del mouse ---------- */
+visor.addEventListener('wheel', e => {
+  if (!pdf || (!e.ctrlKey && !e.metaKey)) return;
+  e.preventDefault();
+  const paso = e.deltaY < 0 ? 0.15 : -0.15;
+  zoom(paso);
+}, { passive: false });
 
 /* ---------- Eventos e inicio ---------- */
 $('subir').onclick = () => $('archivo').click();
@@ -600,6 +1026,65 @@ $('anterior').onclick = () => irA(num - 1);
 $('siguiente').onclick = () => irA(num + 1);
 $('menos').onclick = () => zoom(-.25);
 $('mas').onclick = () => zoom(.25);
+$('copiarPagina').onclick = () => {
+  copiarTextoPaginaActual();
+  abrirMenu(false);
+};
+
+/* Eventos del lápiz */
+$('btnLapiz').onclick = () => {
+  modoLapiz = !modoLapiz;
+  $('btnLapiz').setAttribute('aria-pressed', modoLapiz);
+  $('controlesLapiz').hidden = !modoLapiz;
+  paginas.classList.toggle('modo-lapiz', modoLapiz);
+  if (modoLapiz) $('barra').classList.add('visible');
+};
+
+document.querySelectorAll('.muestra').forEach(btn => {
+  btn.onclick = () => {
+    modoBorrador = false;
+    $('btnBorrador').setAttribute('aria-pressed', 'false');
+    colorLapiz = btn.dataset.color;
+    $('colorLapiz').value = colorLapiz;
+    document.querySelectorAll('.muestra').forEach(b => b.classList.toggle('activa', b === btn));
+  };
+});
+
+$('colorLapiz').oninput = e => {
+  modoBorrador = false;
+  $('btnBorrador').setAttribute('aria-pressed', 'false');
+  colorLapiz = e.target.value;
+  document.querySelectorAll('.muestra').forEach(b => b.classList.remove('activa'));
+};
+
+$('grosorLapiz').oninput = e => {
+  grosorLapiz = Number(e.target.value);
+  $('valGrosor').textContent = `${grosorLapiz}px`;
+};
+
+$('btnBorrador').onclick = () => {
+  modoBorrador = !modoBorrador;
+  $('btnBorrador').setAttribute('aria-pressed', modoBorrador);
+};
+
+$('btnDeshacer').onclick = () => {
+  if (!libro) return;
+  const lista = trazosDe(num).slice();
+  if (!lista.length) return;
+  lista.pop();
+  guardarTrazos(num, lista);
+  const c = hojas[num - 1]?.querySelector('.dibujo');
+  if (c) repintarTrazos(c, num);
+};
+
+$('btnLimpiar').onclick = () => {
+  if (!libro) return;
+  const lista = trazosDe(num);
+  if (!lista.length) return;
+  guardarTrazos(num, []);
+  const c = hojas[num - 1]?.querySelector('.dibujo');
+  if (c) repintarTrazos(c, num);
+};
 
 for (const id of ['invertir', 'gris']) {
   $(id).onclick = () => {
@@ -623,9 +1108,9 @@ campoPagina.addEventListener('keydown', e => {
 campoPagina.addEventListener('blur', controles);
 window.addEventListener('pagehide', () => { if (libro) guardar(libro); });
 
-// La barra aparece en los 40 px superiores y se oculta al bajar
 function moverBarra(e) {
   const barra = $('barra');
+  if (modoLapiz || !$('menuOpciones').hidden) return barra.classList.add('visible');
   if (e.clientY <= 40) barra.classList.add('visible');
   else if (e.clientY > barra.offsetHeight) barra.classList.remove('visible');
 }
@@ -633,7 +1118,10 @@ document.addEventListener('pointermove', moverBarra);
 document.addEventListener('pointerdown', moverBarra);
 
 $('regresar').onclick = regresar;
-$('verIndice').onclick = () => abrirIndice(!$('indice').classList.contains('abierto'));
+$('verIndice').onclick = () => {
+  abrirIndice(!$('indice').classList.contains('abierto'));
+  abrirMenu(false);
+};
 $('cerrarIndice').onclick = () => abrirIndice(false);
 $('fijar').onclick = () => {
   if (!libro) return;
@@ -641,20 +1129,281 @@ $('fijar').onclick = () => {
   guardar(libro);
   controles();
 };
-// Si desplazas a mano, se cancela la animación
 for (const tipo of ['wheel', 'touchstart', 'pointerdown']) visor.addEventListener(tipo, detener, { passive: true });
 
 document.addEventListener('keydown', e => {
+  if (comparador.open) return; // los atajos del lector no actúan bajo el comparador
   if (!$('lector').hidden && e.altKey && e.key === 'ArrowLeft') {
     e.preventDefault();
     return regresar();
   }
-  if (e.key === 'Escape') abrirIndice(false);
+  if (e.key === 'Escape') {
+    abrirIndice(false);
+    abrirMenu(false);
+  }
+  // Ctrl+Z / Cmd+Z: deshacer el último trazo de la página actual
+  if (modoLapiz && !$('lector').hidden && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey &&
+      e.key.toLowerCase() === 'z' && !document.querySelector('dialog[open]') &&
+      !document.activeElement?.matches('input, textarea, select')) {
+    e.preventDefault();
+    return $('btnDeshacer').click();
+  }
   if ($('lector').hidden || e.target === campoPagina || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'ArrowLeft') irA(num - 1);
   if (e.key === 'ArrowRight') irA(num + 1);
   if (e.key === '+') zoom(.25);
   if (e.key === '-') zoom(-.25);
+});
+
+/* ---------- Comparar PDFs (solo lectura: no escribe en IndexedDB) ---------- */
+const comparador = $('comparador');
+let sincronizar = false, desfaseSync = 0;
+
+const paneles = ['izquierdo', 'derecho'].map((lado, indice) => {
+  const p = { indice, doc: null, hojas: [], escala: 1, num: 1, carga: 0, obs: null, fijo: null, cuadro: 0 };
+  const boton = (texto, titulo, accion) => {
+    const b = crear('button', { textContent: texto, title: titulo, onclick: accion });
+    b.setAttribute('aria-label', titulo);
+    return b;
+  };
+  p.select = crear('select', { onchange: () => elegirLibro(p) });
+  p.select.setAttribute('aria-label', `PDF ${lado} desde la biblioteca`);
+  p.entrada = crear('input', { type: 'file', accept: 'application/pdf,.pdf', hidden: true, onchange: () => {
+    const f = p.entrada.files[0];
+    p.entrada.value = '';
+    if (!f) return;
+    p.select.value = '';
+    cargarPanel(p, f.name, async () => f);
+  } });
+  p.nombre = crear('small', { className: 'cmp-nombre' });
+  p.ant = boton('‹', 'Página anterior', () => irPanel(p, p.num - 1));
+  p.campo = crear('input', { type: 'number', min: 1, onchange: () => irPanel(p, parseInt(p.campo.value, 10) || p.num) });
+  p.campo.setAttribute('aria-label', 'Número de página');
+  p.total = crear('span');
+  p.sig = boton('›', 'Página siguiente', () => irPanel(p, p.num + 1));
+  p.menos = boton('−', 'Alejar', () => zoomPanel(p, -.25));
+  p.zoom = crear('span', { className: 'dato' });
+  p.mas = boton('+', 'Acercar', () => zoomPanel(p, .25));
+  p.aviso = crear('p');
+  p.paginas = crear('div', { className: 'cmp-paginas' });
+  p.vista = crear('div', { className: 'cmp-vista', tabIndex: 0 }, p.aviso, p.paginas);
+
+  p.vista.addEventListener('scroll', () => {
+    cancelAnimationFrame(p.cuadro);
+    p.cuadro = requestAnimationFrame(() => {
+      if (!p.doc || esFijo(p)) return;
+      p.fijo = null;
+      p.num = paginaVisible(p);
+      pintarPanel(p);
+      seguir(p);
+    });
+  });
+  p.vista.addEventListener('wheel', e => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    zoomPanel(p, e.deltaY < 0 ? .15 : -.15);
+  }, { passive: false });
+
+  comparador.querySelector('.cmp-cuerpo').append(crear('div', { className: 'cmp-panel' },
+    crear('div', { className: 'cmp-barra' },
+      p.select, boton('Subir PDF', `Subir PDF ${lado}`, () => p.entrada.click()), p.entrada, p.nombre,
+      crear('div', { className: 'grupo' }, p.ant, p.campo, p.total, p.sig),
+      crear('div', { className: 'grupo' }, p.menos, p.zoom, p.mas)),
+    p.vista));
+  return p;
+});
+
+const esFijo = p => p.fijo !== null && Math.abs(p.vista.scrollTop - p.fijo[0]) < 2 && Math.abs(p.vista.scrollLeft - p.fijo[1]) < 2;
+const fijar = p => { p.fijo = [p.vista.scrollTop, p.vista.scrollLeft]; };
+
+/* Posición = índice de página + fracción recorrida de esa página */
+function posicion(p) {
+  const y = p.vista.scrollTop;
+  let i = 0;
+  while (i < p.hojas.length - 1 && p.hojas[i + 1].offsetTop <= y + 1) i++;
+  return i + (y - p.hojas[i].offsetTop) / p.hojas[i].offsetHeight;
+}
+
+function paginaVisible(p) {
+  const v = p.vista;
+  if (v.scrollTop + v.clientHeight >= v.scrollHeight - 2) return p.hojas.length;
+  const linea = v.scrollTop + v.clientHeight * .3;
+  let i = 0;
+  while (i < p.hojas.length - 1 && p.hojas[i + 1].offsetTop <= linea) i++;
+  return i + 1;
+}
+
+function seguir(origen) {
+  const otro = paneles[1 - origen.indice];
+  if (!sincronizar || !origen.doc || !otro.doc) return;
+  const pos = Math.max(0, posicion(origen) + (origen.indice === 0 ? desfaseSync : -desfaseSync));
+  const i = Math.min(otro.hojas.length - 1, Math.floor(pos));
+  const h = otro.hojas[i];
+  otro.vista.scrollTop = h.offsetTop + Math.min(1, pos - i) * h.offsetHeight;
+  const ancho = origen.vista.scrollWidth - origen.vista.clientWidth;
+  if (ancho > 0) otro.vista.scrollLeft = origen.vista.scrollLeft / ancho * (otro.vista.scrollWidth - otro.vista.clientWidth);
+  fijar(otro);
+  otro.num = paginaVisible(otro);
+  pintarPanel(otro);
+}
+
+/* Al activar, conserva la alineación actual entre ambos documentos */
+function alinear() {
+  const [a, b] = paneles;
+  desfaseSync = a.doc && b.doc ? posicion(b) - posicion(a) : 0;
+}
+
+function pintarPanel(p) {
+  const total = p.doc?.numPages ?? 0;
+  if (document.activeElement !== p.campo) p.campo.value = total ? p.num : '';
+  p.campo.max = total || 1;
+  p.total.textContent = total ? `/ ${total}` : '';
+  p.zoom.textContent = `${Math.round(p.escala * 100)} %`;
+  p.campo.disabled = !total;
+  p.ant.disabled = !total || p.num <= 1;
+  p.sig.disabled = !total || p.num >= total;
+  p.menos.disabled = !total || p.escala <= .25;
+  p.mas.disabled = !total || p.escala >= 4;
+}
+
+function irPanel(p, n) {
+  if (!p.doc) return;
+  p.num = Math.min(p.doc.numPages, Math.max(1, n));
+  p.vista.scrollTop = p.hojas[p.num - 1].offsetTop;
+  fijar(p);
+  p.campo.value = p.num;
+  pintarPanel(p);
+  seguir(p);
+}
+
+function observarPanel(p) {
+  p.obs?.disconnect();
+  p.obs = new IntersectionObserver(entradas => {
+    for (const e of entradas) e.isIntersecting ? dibujarPanel(p, e.target) : liberar(e.target);
+  }, { root: p.vista, rootMargin: '400px 0px' });
+  p.hojas.forEach(h => p.obs.observe(h));
+}
+
+function medirPanel(p, h) {
+  h.style.width = `${Math.floor(h.ancho * p.escala)}px`;
+  h.style.height = `${Math.floor(h.alto * p.escala)}px`;
+}
+
+async function dibujarPanel(p, h) {
+  liberar(h);
+  const turno = h.turno, doc = p.doc;
+  try {
+    const pagina = await doc.getPage(h.numero);
+    if (turno !== h.turno) return;
+    const base = pagina.getViewport({ scale: 1 });
+    const antes = h.offsetHeight, encima = h.offsetTop + antes <= p.vista.scrollTop;
+    h.ancho = base.width;
+    h.alto = base.height;
+    medirPanel(p, h);
+    if (encima && h.offsetHeight !== antes) {
+      p.vista.scrollTop += h.offsetHeight - antes;
+      fijar(p);
+    }
+    const vista = pagina.getViewport({ scale: p.escala });
+    const dpr = Math.min(window.devicePixelRatio || 1, Math.sqrt(8e6 / (vista.width * vista.height)));
+    const c = crear('canvas', { width: Math.floor(vista.width * dpr), height: Math.floor(vista.height * dpr) });
+    h.tarea = pagina.render({ canvasContext: c.getContext('2d'), viewport: vista, transform: [dpr, 0, 0, dpr, 0, 0] });
+    await h.tarea.promise;
+    if (turno === h.turno) h.replaceChildren(c);
+  } catch (e) {
+    if (e.name !== 'RenderingCancelledException' && turno === h.turno) h.textContent = 'No se pudo mostrar esta página.';
+  }
+}
+
+function zoomPanel(p, paso) {
+  if (!p.doc) return;
+  const nueva = Math.min(4, Math.max(.25, Math.round((p.escala + paso) * 100) / 100));
+  if (nueva === p.escala) return;
+  const h = p.hojas[p.num - 1];
+  const parte = (p.vista.scrollTop - h.offsetTop) / h.offsetHeight;
+  p.escala = nueva;
+  p.hojas.forEach(x => { liberar(x); medirPanel(p, x); });
+  p.vista.scrollTop = h.offsetTop + parte * h.offsetHeight;
+  fijar(p);
+  observarPanel(p);
+  pintarPanel(p);
+}
+
+function vaciarPanel(p, texto = 'Elige un PDF de la biblioteca o sube un archivo.') {
+  p.carga++;
+  p.obs?.disconnect();
+  p.hojas.forEach(liberar);
+  p.hojas = [];
+  p.paginas.replaceChildren();
+  p.doc?.destroy();
+  p.doc = p.fijo = null;
+  p.num = p.escala = 1;
+  p.nombre.textContent = '';
+  p.aviso.textContent = texto;
+  p.aviso.hidden = false;
+  pintarPanel(p);
+}
+
+async function cargarPanel(p, nombre, obtener) {
+  vaciarPanel(p, 'Abriendo…');
+  const actual = p.carga;
+  let doc;
+  try {
+    const archivo = await obtener();
+    doc = await pdfjs.getDocument({ data: await archivo.arrayBuffer() }).promise;
+    const base = (await doc.getPage(1)).getViewport({ scale: 1 });
+    if (actual !== p.carga) return doc.destroy();
+    p.doc = doc;
+    p.escala = Math.min(4, Math.max(.25, Math.floor((p.vista.clientWidth - 16) / base.width * 100) / 100));
+    p.hojas = Array.from({ length: doc.numPages }, (_, i) => {
+      const h = Object.assign(crear('div', { className: 'hoja' }),
+        { numero: i + 1, ancho: base.width, alto: base.height, turno: 0 });
+      medirPanel(p, h);
+      return h;
+    });
+    p.aviso.hidden = true;
+    p.nombre.textContent = p.nombre.title = nombre;
+    p.paginas.replaceChildren(...p.hojas);
+    p.vista.scrollTop = p.vista.scrollLeft = 0;
+    fijar(p);
+    observarPanel(p);
+    pintarPanel(p);
+    alinear();
+  } catch (e) {
+    doc?.destroy();
+    if (actual === p.carga) vaciarPanel(p, e?.name === 'PasswordException'
+      ? 'Este PDF tiene contraseña. Elige otro.' : 'No se pudo abrir este PDF. Elige otro.');
+  }
+}
+
+function elegirLibro(p) {
+  const l = libros.find(x => x.id === p.select.value);
+  if (!l) return vaciarPanel(p);
+  cargarPanel(p, l.titulo, () => transaccion('archivos', 'readonly', t => t.objectStore('archivos').get(l.id)));
+}
+
+function abrirComparador() {
+  if (!pdfjs) return avisar('El visor de PDF todavía no está listo.');
+  abrirMenu(false);
+  for (const p of paneles) {
+    p.select.replaceChildren(new Option('Elegir de la biblioteca…', ''),
+      ...[...libros].sort((a, b) => b.fecha - a.fecha).map(l => new Option(l.titulo, l.id)));
+    vaciarPanel(p);
+  }
+  comparador.showModal();
+}
+
+$('compararBiblio').onclick = $('compararMenu').onclick = abrirComparador;
+$('cmpSalir').onclick = () => comparador.close();
+$('cmpSync').onclick = () => {
+  sincronizar = !sincronizar;
+  $('cmpSync').setAttribute('aria-pressed', sincronizar);
+  if (sincronizar) alinear();
+};
+comparador.addEventListener('close', () => {
+  paneles.forEach(p => vaciarPanel(p));
+  sincronizar = false;
+  $('cmpSync').setAttribute('aria-pressed', 'false');
 });
 
 $('subir').disabled = true;
